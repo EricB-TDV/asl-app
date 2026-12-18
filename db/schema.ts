@@ -104,6 +104,10 @@ export const assignations = pgTable(
  * prénom, date de naissance, numéro de document) ne peut apparaître qu'une
  * seule fois sur le MÊME vol (6.1) — il peut en revanche figurer sur un vol
  * aller et un vol retour différents, ou sur deux vols à des dates différentes.
+ * date_naissance, nationalite_code_pays, document_pays_emission_code_pays :
+ * nullable depuis migration 0005, uniquement pour ne pas bloquer un import
+ * Excel incomplet (voir CHAMPS_OBLIGATOIRES_IMPORT_CSV) — la saisie manuelle
+ * continue de les exiger via lib/validation.ts::passagerSchema.
  */
 export const passagers = pgTable(
   "passagers",
@@ -119,19 +123,15 @@ export const passagers = pgTable(
     civilite: text("civilite", { enum: ["MR", "MRS", "MME"] }).notNull(),
     nom: text("nom").notNull(),
     prenom: text("prenom").notNull(),
-    dateNaissance: date("date_naissance").notNull(),
+    dateNaissance: date("date_naissance"), // nullable depuis migration 0005 : optionnel à l'import Excel uniquement (saisie manuelle toujours obligatoire, via lib/validation.ts)
     genre: text("genre", { enum: ["M", "F"] }).notNull(),
     numeroReservation: text("numero_reservation"), // optionnel (BookingNumber)
-    nationaliteCodePays: text("nationalite_code_pays")
-      .notNull()
-      .references(() => pays.code),
+    nationaliteCodePays: text("nationalite_code_pays").references(() => pays.code), // nullable depuis migration 0005, même raison que dateNaissance
     typeDocument: text("type_document", { enum: ["PP", "CNI"] })
       .notNull()
       .default("PP"), // PP uniquement à ce stade, CNI prévu pour évolution future
     numeroDocument: text("numero_document"), // optionnel (3.3)
-    documentPaysEmissionCodePays: text("document_pays_emission_code_pays")
-      .notNull()
-      .references(() => pays.code),
+    documentPaysEmissionCodePays: text("document_pays_emission_code_pays").references(() => pays.code), // nullable depuis migration 0005, même raison que dateNaissance
     dateEmissionDocument: date("date_emission_document"), // optionnel
     dateExpirationDocument: date("date_expiration_document"), // optionnel (3.3)
     seatRow: text("seat_row"), // optionnel, saisi occasionnellement

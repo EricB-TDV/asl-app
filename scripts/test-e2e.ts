@@ -534,11 +534,11 @@ async function main() {
     civilite: "MRS",
     nom: "NOUVEAUNOM",
     prenom: passagerAModifier.prenom,
-    dateNaissance: passagerAModifier.dateNaissance,
+    dateNaissance: passagerAModifier.dateNaissance ?? "",
     genre: passagerAModifier.genre,
-    nationaliteCodePays: passagerAModifier.nationaliteCodePays,
+    nationaliteCodePays: passagerAModifier.nationaliteCodePays ?? "",
     typeDocument: passagerAModifier.typeDocument,
-    documentPaysEmissionCodePays: passagerAModifier.documentPaysEmissionCodePays,
+    documentPaysEmissionCodePays: passagerAModifier.documentPaysEmissionCodePays ?? "",
   });
   const { modifierPassager } = await import("../app/passagers/actions");
   const resModifPassager = await modifierPassager(passagerAModifier.id, fdModif);
@@ -565,7 +565,7 @@ async function main() {
     civilite: "MR",
     nom: autrePassagerDuVol.nom,
     prenom: autrePassagerDuVol.prenom,
-    dateNaissance: autrePassagerDuVol.dateNaissance,
+    dateNaissance: autrePassagerDuVol.dateNaissance ?? "",
     genre: "M",
     nationaliteCodePays: "FR",
     typeDocument: "PP",
@@ -756,6 +756,76 @@ async function main() {
     { aller: vuesAlign.aller.lignes.length, retour: vuesAlign.retour.lignes.length }
   );
   await db.delete(vols).where(eq(vols.id, volAllerAlign[0].id));
+
+  console.log("\n--- 26. Import Excel sans BirthDate/NationalityCountryCode/DocumentIssuingCountryCode (optionnels depuis 2026) ---");
+  const volOptionnel = await db
+    .insert(vols)
+    .values({
+      numeroVol: "5O709",
+      aeroportDepart: "ATR",
+      aeroportArrivee: "CDG",
+      dateDepart: "2026-12-10",
+      dateArrivee: "2026-12-10",
+      nbSieges: 50,
+      coutVolHt: "5000",
+      taxes: "500",
+      sens: "aller",
+    })
+    .returning();
+  await db.insert(assignations).values({
+    volId: volOptionnel[0].id,
+    entrepriseId: entreprise.id,
+    nbEngagementTotal: 5,
+    nbFreeSaleTotal: 5,
+    prixEngagementHt: "350",
+    prixFreeSaleHt: "300",
+  });
+  const fichierSansChampsOptionnels = await genererFichierExcelTest(
+    [
+      "SeatType", "CivilityCode", "Surname", "Firstname", "BirthDate", "BookingNumber",
+      "Gender", "NationalityCountryCode", "DocumentType", "DocumentNumber",
+      "DocumentIssuingCountryCode", "DocumentIssuanceDate", "DocumentExpiryDate",
+      "PassengerEmail", "PassengerPhone", "SeatRow",
+    ],
+    [
+      // BirthDate, NationalityCountryCode et DocumentIssuingCountryCode vides.
+      ["Engagement", "MR", "DUPONT", "Jean", "", "", "M", "", "PP", "Z1111111", "", "", "01/01/2031", "", "", ""],
+    ],
+    "test-sans-champs-optionnels.xlsx"
+  );
+  const fdImportOptionnel = new FormData();
+  fdImportOptionnel.set("volId", String(volOptionnel[0].id));
+  fdImportOptionnel.set("entrepriseId", String(entreprise.id));
+  fdImportOptionnel.set("fichier", fichierSansChampsOptionnels);
+  const resImportOptionnel = await importerPassagersCsv(fdImportOptionnel);
+  verifier(
+    "Import accepté malgré l'absence de BirthDate/NationalityCountryCode/DocumentIssuingCountryCode",
+    !("error" in resImportOptionnel),
+    resImportOptionnel
+  );
+  const [passagerImporteOptionnel] = await db
+    .select()
+    .from(passagers)
+    .where(and(eq(passagers.volId, volOptionnel[0].id), eq(passagers.nom, "DUPONT")));
+  verifier("Le passager importé existe bien en base", !!passagerImporteOptionnel, passagerImporteOptionnel);
+  verifier(
+    "dateNaissance est null (non renseignée à l'import)",
+    passagerImporteOptionnel?.dateNaissance === null,
+    passagerImporteOptionnel
+  );
+  verifier(
+    "nationaliteCodePays est null (non renseignée à l'import)",
+    passagerImporteOptionnel?.nationaliteCodePays === null,
+    passagerImporteOptionnel
+  );
+  verifier(
+    "documentPaysEmissionCodePays est null (non renseigné à l'import)",
+    passagerImporteOptionnel?.documentPaysEmissionCodePays === null,
+    passagerImporteOptionnel
+  );
+  await db.delete(passagers).where(eq(passagers.volId, volOptionnel[0].id));
+  await db.delete(assignations).where(eq(assignations.volId, volOptionnel[0].id));
+  await db.delete(vols).where(eq(vols.id, volOptionnel[0].id));
 
   console.log(`\n=== Résultat : ${nbOk} OK, ${nbKo} KO ===`);  process.exit(nbKo > 0 ? 1 : 0);
 }

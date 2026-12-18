@@ -13,13 +13,16 @@ export type PassagerAModifier = {
   civilite: string;
   nom: string;
   prenom: string;
-  dateNaissance: string;
+  // Nullable : peuvent être absents si le passager a été importé sans ces
+  // champs (optionnels à l'import uniquement, voir lib/validation.ts). La
+  // modification manuelle via ce formulaire continue de les exiger.
+  dateNaissance: string | null;
   genre: string;
   numeroReservation: string | null;
-  nationaliteCodePays: string;
+  nationaliteCodePays: string | null;
   typeDocument: string;
   numeroDocument: string | null;
-  documentPaysEmissionCodePays: string;
+  documentPaysEmissionCodePays: string | null;
   dateEmissionDocument: string | null;
   dateExpirationDocument: string | null;
   seatRow: string | null;
@@ -88,7 +91,7 @@ export default function ModifierPassagerModal({
               label="Date de naissance"
               name="dateNaissance"
               type="date"
-              defaultValue={passager.dateNaissance}
+              defaultValue={passager.dateNaissance ?? ""}
             />
             <Select
               label="Genre"
@@ -109,7 +112,7 @@ export default function ModifierPassagerModal({
               label="Code pays nationalité"
               name="nationaliteCodePays"
               placeholder="FR"
-              defaultValue={passager.nationaliteCodePays}
+              defaultValue={passager.nationaliteCodePays ?? ""}
             />
             <Select
               label="Type de document"
@@ -130,7 +133,7 @@ export default function ModifierPassagerModal({
               label="Code pays émission document"
               name="documentPaysEmissionCodePays"
               placeholder="FR"
-              defaultValue={passager.documentPaysEmissionCodePays}
+              defaultValue={passager.documentPaysEmissionCodePays ?? ""}
             />
             <Champ
               label="Date d'émission document (optionnel)"

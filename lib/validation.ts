@@ -125,16 +125,18 @@ export const COLONNES_IMPORT_CSV = [
 ] as const;
 
 /** Champs obligatoires du fichier d'import (surlignés en jaune dans le modèle). */
+// BirthDate, NationalityCountryCode et DocumentIssuingCountryCode sont
+// volontairement absents de cette liste : optionnels à l'import uniquement,
+// pour ne pas bloquer un fichier incomplet (demande utilisateur, 2026).
+// La saisie manuelle d'un passager, elle, continue de les exiger
+// (voir passagerSchema plus haut).
 export const CHAMPS_OBLIGATOIRES_IMPORT_CSV = [
   "SeatType",
   "CivilityCode",
   "Surname",
   "Firstname",
-  "BirthDate",
   "Gender",
-  "NationalityCountryCode",
   "DocumentType",
-  "DocumentIssuingCountryCode",
 ] as const;
 
 /** Colonnes du fichier d'export ASL (section 8), ordre imposé. */

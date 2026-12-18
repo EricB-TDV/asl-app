@@ -345,7 +345,7 @@ export async function importerPassagersCsv(formData: FormData) {
     if (ligne.SeatType?.trim() === "Engagement") nbEngagementFichier += 1;
     if (ligne.SeatType?.trim() === "Free-sale") nbFreeSaleFichier += 1;
 
-    if (erreurs.length === 0 && dateNaissance) {
+    if (erreurs.length === 0) {
       aInserer.push({
         volId,
         entrepriseId,
@@ -353,13 +353,20 @@ export async function importerPassagersCsv(formData: FormData) {
         civilite: ligne.CivilityCode.trim() as "MR" | "MRS" | "MME",
         nom: ligne.Surname.trim(),
         prenom: ligne.Firstname.trim(),
+        // Les 3 champs ci-dessous sont optionnels à l'import (demande
+        // utilisateur, 2026) : null si absents du fichier plutôt qu'une
+        // chaîne vide, pour respecter les colonnes nullable/FK en base.
         dateNaissance,
         genre: ligne.Gender.trim() as "M" | "F",
         numeroReservation: ligne.BookingNumber?.trim() || null,
-        nationaliteCodePays: ligne.NationalityCountryCode.trim().toUpperCase(),
+        nationaliteCodePays: ligne.NationalityCountryCode
+          ? ligne.NationalityCountryCode.trim().toUpperCase()
+          : null,
         typeDocument: (ligne.DocumentType?.trim() as "PP" | "CNI") || "PP",
         numeroDocument: ligne.DocumentNumber?.trim() || null,
-        documentPaysEmissionCodePays: ligne.DocumentIssuingCountryCode.trim().toUpperCase(),
+        documentPaysEmissionCodePays: ligne.DocumentIssuingCountryCode
+          ? ligne.DocumentIssuingCountryCode.trim().toUpperCase()
+          : null,
         dateEmissionDocument: dateEmission,
         dateExpirationDocument: dateExpiration,
         seatRow: ligne.SeatRow?.trim() || null,
@@ -379,8 +386,14 @@ export async function importerPassagersCsv(formData: FormData) {
         ne(passagers.entrepriseId, entrepriseId),
         eq(passagers.nom, p.nom),
         eq(passagers.prenom, p.prenom),
-        eq(passagers.dateNaissance, p.dateNaissance),
       ];
+      // Date de naissance et n° document désormais tous deux optionnels à
+      // l'import : on n'affine la détection de doublon dessus que si
+      // renseignés, sinon on se base sur nom+prénom seuls (même logique que
+      // le n° document déjà optionnel auparavant).
+      if (p.dateNaissance) {
+        conditions.push(eq(passagers.dateNaissance, p.dateNaissance));
+      }
       if (p.numeroDocument) {
         conditions.push(eq(passagers.numeroDocument, p.numeroDocument));
       }

@@ -48,13 +48,16 @@ export async function GET(request: NextRequest) {
     CivilityCode: l.civilite,
     Surname: l.nom,
     FirstName: l.prenom,
-    BirthDate: isoVersDdmmyyyy(l.dateNaissance),
+    // dateNaissance/nationaliteCodePays/documentPaysEmissionCodePays sont
+    // optionnels depuis l'import (section 7) : chaîne vide si absents,
+    // jamais null (8. — règle du format imposé par ASL).
+    BirthDate: l.dateNaissance ? isoVersDdmmyyyy(l.dateNaissance) : "",
     BookingNumber: l.numeroReservation ?? "",
     Gender: l.genre,
-    NationalityCountryCode: l.nationaliteCodePays,
+    NationalityCountryCode: l.nationaliteCodePays ?? "",
     DocumentTypeCode: l.typeDocument,
     DocumentNumber: l.numeroDocument ?? "",
-    DocumentIssuingCountryCode: l.documentPaysEmissionCodePays,
+    DocumentIssuingCountryCode: l.documentPaysEmissionCodePays ?? "",
     DocumentIssuanceDate: l.dateEmissionDocument ? isoVersDdmmyyyy(l.dateEmissionDocument) : "",
     DocumentExpiryDate: l.dateExpirationDocument ? isoVersDdmmyyyy(l.dateExpirationDocument) : "",
     // Non collectés (6.2) : colonnes conservées vides pour respecter le format imposé (8.)
